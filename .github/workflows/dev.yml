@@ -1,0 +1,31 @@
+name: Deploy on Dev
+
+on:
+  push:
+    branches:
+      - dev
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Sync project files to server using rsync
+        env:
+          DEV_SERVER_HOST: ${{ secrets.DEV_SERVER_HOST }}
+          DEV_SERVER_USER: ${{ secrets.DEV_SERVER_USER }}
+          DEV_SERVER_PASS: ${{ secrets.DEV_SERVER_PASS }}
+          DEV_SERVER_PATH: ${{ secrets.DEV_SERVER_PATH }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y sshpass rsync
+          sshpass -p "$DEV_SERVER_PASS" rsync -Prtgovze "ssh -o StrictHostKeyChecking=no -p 65002" \
+            --delete \
+            --exclude '.env' \
+            --exclude 'vendor/*' \
+            --exclude 'storage/*' \
+            --exclude 'public/storage' \
+            "${{ github.workspace }}/src/" "$DEV_SERVER_USER@$DEV_SERVER_HOST:$DEV_SERVER_PATH"
